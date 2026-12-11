@@ -1,0 +1,5 @@
+{
+  "name": "platform-skills",
+  "version": "0.1.0",
+  "description": "Company-wide skills baked into every coding agent sandbox: implementing tickets, generating unit tests, and addressing review comments."
+}

@@ -1,0 +1,17 @@
+# Tooling config for the sandbox runner. The runner itself is copied into the
+# sandbox image and run with the image's Python; it only needs the standard
+# library and claude-agent-sdk (see Dockerfile).
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"  # the sandbox image runs Debian bookworm's Python 3.11
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S603", "S607"]  # asserts in tests; runner shells out to git by design
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S108"]

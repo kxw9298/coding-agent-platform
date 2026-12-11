@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(CLAUDE.md)",
+      "Edit(.claude/**)",
+      "Edit(.github/workflows/**)",
+      "Edit(.mcp.json)",
+      "Read(//workspace/.platform/**)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git remote:*)",
+      "Bash(git config:*)",
+      "Bash(gh:*)",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  }
+}
