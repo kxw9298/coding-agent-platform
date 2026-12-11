@@ -65,46 +65,10 @@ concurrency caps exist.
 
 ## Components
 
-```mermaid
-flowchart LR
-  subgraph Sources
-    J[Jira<br/>label added]
-    G[GitHub<br/>/agent comment]
-  end
+![Coding Agent Platform architecture](images/architecture.png)
 
-  subgraph CP[agent-platform namespace]
-    API[Webhook API<br/>verify, parse, enqueue]
-    W[Worker<br/>policy, credentials, runs]
-  end
-
-  PS[(Pub/Sub<br/>agent-tasks + DLQ)]
-  CAT[Service catalog<br/>Backstage or YAML]
-  FS[(Firestore<br/>sessions)]
-  GCS[(GCS<br/>transcripts)]
-
-  subgraph SB[agent-sandboxes namespace, gVisor nodes]
-    WP[Warm pool]
-    S1[Sandbox<br/>sandboxd + runner + Agent SDK]
-  end
-
-  LLM[LiteLLM gateway<br/>budgets, model aliases]
-  MCP[MCP gateway Apigee + OPA<br/>Jira, Confluence, TFC, Splunk]
-  PX[Egress proxy<br/>github.com, Artifactory]
-  GH[GitHub]
-
-  J --> API
-  G --> API
-  API --> PS --> W
-  W --> CAT
-  W -->|mint tokens, preflight| GH
-  W -->|claim, write, run, read| S1
-  WP -.-> S1
-  W --> FS
-  W --> GCS
-  S1 --> LLM
-  S1 --> MCP
-  S1 --> PX --> GH
-```
+The numbered steps in the diagram match the request flow below. Source:
+[`diagrams/architecture.py`](diagrams/architecture.py).
 
 | Component | Role |
 | --- | --- |

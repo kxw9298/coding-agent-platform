@@ -12,17 +12,9 @@ on GKE.
 Every run gets its own gVisor sandbox from a warm pool, credentials minted for
 that run and revoked at the end, and a human review before anything merges.
 
-```mermaid
-flowchart LR
-  J[Jira label] --> API
-  G["/agent comment"] --> API
-  API[Webhook API] --> PS[(Pub/Sub)] --> W[Worker]
-  W -->|SandboxClaim| SB[gVisor sandbox<br/>runner + Claude Agent SDK]
-  SB --> LLM[LiteLLM gateway]
-  SB --> MCP[MCP gateway + OPA]
-  SB -->|runner pushes, opens draft PR| GH[GitHub]
-  W --> S[(Sessions<br/>Firestore + GCS)]
-```
+![Coding Agent Platform architecture](docs/images/architecture.png)
+
+<sub>Diagram source: [`docs/diagrams/architecture.py`](docs/diagrams/architecture.py) (regenerate with `make diagrams`).</sub>
 
 ## How it fits together
 
