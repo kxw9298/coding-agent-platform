@@ -15,8 +15,8 @@ jobs:
       run:
         working-directory: control-plane
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
@@ -29,8 +29,8 @@ jobs:
       run:
         working-directory: sandbox
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11" # matches the sandbox image
       - run: pip install pytest ruff claude-agent-sdk==0.2.192
@@ -40,7 +40,7 @@ jobs:
   manifests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: hashicorp/setup-terraform@v3
       - run: terraform -chdir=deploy/terraform init -backend=false && terraform -chdir=deploy/terraform validate
       - run: terraform fmt -check -recursive deploy/terraform

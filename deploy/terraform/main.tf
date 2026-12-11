@@ -81,7 +81,7 @@ resource "google_container_node_pool" "agent_sandbox" {
     labels          = { workload = "agent-sandbox" }
 
     sandbox_config {
-      sandbox_type = "gvisor"
+      type = "GVISOR"
     }
 
     workload_metadata_config {
