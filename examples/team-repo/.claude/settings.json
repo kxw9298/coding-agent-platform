@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(deploy/**)",
+      "Edit(src/payments/clients/generated/**)",
+      "Read(**/*.pem)",
+      "Read(**/.env*)"
+    ]
+  }
+}

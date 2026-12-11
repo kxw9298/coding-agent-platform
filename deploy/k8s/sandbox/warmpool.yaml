@@ -1,0 +1,12 @@
+# Pre-started sandboxes, so a run starts in seconds instead of waiting for a
+# node and an image pull. Size it near the usual number of concurrent runs
+# during work hours, and scale it down at night (docs/operations.md).
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxWarmPool
+metadata:
+  name: coding-agent-pool
+  namespace: agent-sandboxes
+spec:
+  replicas: 3
+  sandboxTemplateRef:
+    name: coding-agent

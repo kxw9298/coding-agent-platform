@@ -1,0 +1,15 @@
+# What onboarding adds to a repository's Backstage entity.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-api
+  annotations:
+    github.com/project-slug: acme/payments-api
+    jira/project-key: PAY
+    coding-agent/enabled: "true"
+    # This repo is the default target for agent tickets in Jira project PAY.
+    coding-agent/jira-default: "true"
+spec:
+  type: service
+  lifecycle: production
+  owner: group:default/payments

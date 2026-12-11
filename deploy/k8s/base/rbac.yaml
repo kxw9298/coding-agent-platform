@@ -1,0 +1,44 @@
+# Kubernetes service accounts. Their Google Cloud access is granted directly
+# to these identities in Terraform (Workload Identity Federation for GKE), so
+# there are no Google service account keys and no annotations to manage.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-api
+  namespace: agent-platform
+automountServiceAccountToken: false # the API never calls Kubernetes
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-worker
+  namespace: agent-platform
+---
+# The worker may manage sandbox claims, and only in the sandbox namespace.
+# This is the only Kubernetes access anything in the platform has.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agent-worker-sandboxes
+  namespace: agent-sandboxes
+rules:
+  - apiGroups: ["extensions.agents.x-k8s.io"]
+    resources: ["sandboxclaims"]
+    verbs: ["create", "get", "list", "watch", "delete", "patch"]
+  - apiGroups: ["agents.x-k8s.io"]
+    resources: ["sandboxes"]
+    verbs: ["get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-worker-sandboxes
+  namespace: agent-sandboxes
+subjects:
+  - kind: ServiceAccount
+    name: agent-worker
+    namespace: agent-platform
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: agent-worker-sandboxes

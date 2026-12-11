@@ -1,0 +1,171 @@
+# Blueprint for every agent sandbox. The warm pool keeps a few of these
+# started so a run gets one in seconds.
+#
+# Isolation, from the inside out:
+#   - gVisor (runtimeClassName) gives each pod its own user-space kernel.
+#   - No Kubernetes API token, no service links, non-root, no capabilities.
+#   - No cloud identity: the sandbox namespace has no Workload Identity bindings.
+#   - Network: ingress only from the worker; egress only to the model gateway,
+#     the egress proxy (which allowlists github.com, Artifactory and the MCP
+#     gateway by host name), the OTel collector, and cluster DNS.
+#   - Credentials arrive per run and expire within the hour.
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: coding-agent
+  namespace: agent-sandboxes
+spec:
+  networkPolicy:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: agent-platform
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: agent-worker
+        ports:
+          - protocol: TCP
+            port: 8080 # sandboxd REST: files
+          - protocol: TCP
+            port: 9090 # sandboxd gRPC: processes
+    egress:
+      - to: # LiteLLM model gateway
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ai-gateway
+            podSelector:
+              matchLabels:
+                app: litellm
+        ports:
+          - protocol: TCP
+            port: 4000
+      - to: # egress proxy with a host-name allowlist
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: egress-proxy
+            podSelector:
+              matchLabels:
+                app: egress-proxy
+        ports:
+          - protocol: TCP
+            port: 3128
+      - to: # OpenTelemetry collector (agent traces and metrics)
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: observability
+            podSelector:
+              matchLabels:
+                app: otel-collector
+        ports:
+          - protocol: TCP
+            port: 4317
+      - to: # cluster DNS, to resolve the three services above
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: kube-system
+            podSelector:
+              matchLabels:
+                k8s-app: kube-dns
+        ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
+  podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: coding-agent-sandbox
+    spec:
+      runtimeClassName: gvisor
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      nodeSelector:
+        workload: agent-sandbox # the dedicated, autoscaling gVisor node pool
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sandboxd
+          image: REGISTRY/coding-agent-sandbox:0.1.0 # built from sandbox/Dockerfile
+          imagePullPolicy: IfNotPresent
+          args:
+            - --root-dir=/workspace
+            - --auth-token-file=/var/run/sandboxd/token
+            - --execute-max-time-limit=45m # hard cap above MAX_RUN_SECONDS
+          ports:
+            - containerPort: 8080
+            - containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 8080
+          env:
+            - name: ANTHROPIC_BASE_URL
+              value: http://litellm.ai-gateway.svc.cluster.local:4000
+            - name: HTTPS_PROXY
+              value: http://egress-proxy.egress-proxy.svc.cluster.local:3128
+            - name: HTTP_PROXY
+              value: http://egress-proxy.egress-proxy.svc.cluster.local:3128
+            - name: NO_PROXY
+              value: .svc.cluster.local,.svc,localhost,127.0.0.1
+            # Package mirrors through Artifactory, never the public registries.
+            - name: PIP_INDEX_URL
+              value: https://artifactory.example.internal/artifactory/api/pypi/pypi-remote/simple
+            - name: NPM_CONFIG_REGISTRY
+              value: https://artifactory.example.internal/artifactory/api/npm/npm-remote/
+            # Claude Code telemetry to the OTel collector, which forwards to
+            # LangSmith and Cloud Monitoring and holds those credentials itself.
+            - name: CLAUDE_CODE_ENABLE_TELEMETRY
+              value: "1"
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_LOGS_EXPORTER
+              value: otlp
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc.cluster.local:4317
+            - name: HOME
+              value: /workspace/.home
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true # tools write to /workspace and /tmp only
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              ephemeral-storage: 4Gi
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: tmp
+              mountPath: /tmp
+            - name: sandboxd-token
+              mountPath: /var/run/sandboxd
+              readOnly: true
+      volumes:
+        - name: workspace
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: sandboxd-token
+          secret:
+            # Shared secret the worker presents to sandboxd. Defense in depth:
+            # the ingress rule above is the real control. Synced from Secret
+            # Manager secret "sandboxd-token" (see deploy/README.md).
+            secretName: sandboxd-token
+            defaultMode: 0440

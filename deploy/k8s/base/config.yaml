@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-platform-config
+  namespace: agent-platform
+data:
+  GITHUB_APP_ID: "123456"
+  GITHUB_URL: https://github.com
+  GITHUB_API_URL: https://api.github.com
+  GIT_AUTHOR_NAME: acme-coding-agent[bot]
+  GIT_AUTHOR_EMAIL: 123456+acme-coding-agent[bot]@users.noreply.github.com
+  LITELLM_URL: http://litellm.ai-gateway.svc.cluster.local:4000
+  MCP_GATEWAY_URL: https://mcp.example.internal
+  MCP_GATEWAY_TOKEN_URL: https://login.microsoftonline.com/TENANT_ID/oauth2/v2.0/token
+  MCP_GATEWAY_CLIENT_ID: 00000000-0000-0000-0000-000000000000
+  SANDBOX_NAMESPACE: agent-sandboxes
+  SANDBOX_WARMPOOL: coding-agent-pool
+  MAX_RUN_SECONDS: "1800"
+  WORKER_CONCURRENCY: "10"
+  CATALOG_BACKEND: static # or "backstage" with BACKSTAGE_URL
+  CATALOG_PATH: /etc/agent-platform/catalog.yaml
+  JIRA_BASE_URL: https://acme.atlassian.net
+  JIRA_EMAIL: coding-agent@acme.com
+  JIRA_REPO_FIELD: customfield_10123
+  PUBSUB_TOPIC: projects/PROJECT_ID/topics/agent-tasks
+  PUBSUB_SUBSCRIPTION: projects/PROJECT_ID/subscriptions/agent-tasks-worker
+  TRANSCRIPTS_BUCKET: PROJECT_ID-agent-transcripts
+  FIRESTORE_DATABASE: agent-platform
+  SESSIONS_COLLECTION: agent-sessions
+---
+# Pilot catalog. Switch CATALOG_BACKEND to "backstage" once onboarding goes
+# through the Backstage template in examples/backstage.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-platform-catalog
+  namespace: agent-platform
+data:
+  catalog.yaml: |
+    teams:
+      payments:
+        litellm_team_id: team-payments
+        data_classification: internal
+        enabled_task_types: [implement_ticket, generate_tests, address_review]
+        max_concurrent_runs: 3
+        max_run_budget_usd: 5
+        skills_repo: acme/payments-agent-skills
+        mcp_servers: [atlassian]
+        repos: [acme/payments-api, acme/payments-web]
+    jira_projects:
+      PAY: acme/payments-api

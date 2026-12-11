@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - sandbox-template.yaml
+  - warmpool.yaml
+images:
+  - name: REGISTRY/coding-agent-sandbox
+    newName: us-docker.pkg.dev/PROJECT_ID/agent-platform/coding-agent-sandbox
+    newTag: 0.1.0

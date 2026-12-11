@@ -1,0 +1,19 @@
+# Team-level settings live on the owning Group, so they apply to every repo
+# the team onboards. The platform team reviews changes to these annotations.
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: payments
+  annotations:
+    coding-agent/litellm-team-id: team-payments
+    coding-agent/data-classification: internal # "restricted" = self-hosted models only
+    coding-agent/task-types: implement_ticket,generate_tests,address_review
+    coding-agent/max-concurrent-runs: "3"
+    coding-agent/max-run-budget-usd: "5"
+    coding-agent/max-turns: "80"
+    coding-agent/skills-repo: acme/payments-agent-skills
+    coding-agent/skills-ref: main
+    coding-agent/mcp-servers: atlassian,terraform-cloud
+spec:
+  type: team
+  children: []

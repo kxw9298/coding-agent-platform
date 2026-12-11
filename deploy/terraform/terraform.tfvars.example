@@ -1,0 +1,4 @@
+project_id       = "acme-agent-platform"
+region           = "us-east1"
+cluster_name     = "shared-services-prod"
+cluster_location = "us-east1"

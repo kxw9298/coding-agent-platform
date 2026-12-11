@@ -1,0 +1,83 @@
+# Self-service onboarding: a team fills in a form, and Backstage opens a pull
+# request on their repository that adds the catalog annotations and a starter
+# CLAUDE.md. Merging that PR is the opt-in, reviewed by the team itself.
+#
+# Uses roadiehq:utils:merge from @roadiehq/scaffolder-backend-module-utils to
+# add annotations to the existing catalog-info.yaml without overwriting it.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: onboard-coding-agent
+  title: Onboard a repository to the coding agent
+  description: Lets the coding agent open pull requests on this repository from Jira tickets and PR comments.
+  tags: [platform, ai, developer-experience]
+spec:
+  owner: group:default/platform-engineering
+  type: onboarding
+  parameters:
+    - title: Repository
+      required: [repoUrl]
+      properties:
+        repoUrl:
+          title: Repository
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts: [github.com]
+        defaultBranch:
+          title: Default branch
+          type: string
+          default: main
+        jiraDefault:
+          title: Default repository for this team's Jira project
+          type: boolean
+          default: false
+    - title: Agent instructions
+      properties:
+        buildCommand:
+          title: How to install dependencies
+          type: string
+          default: make install
+        testCommand:
+          title: How to run the tests
+          type: string
+          default: make test
+  steps:
+    - id: fetch
+      name: Fetch the repository
+      action: fetch:plain
+      input:
+        url: https://github.com/${{ parameters.repoUrl | parseRepoUrl | pick('owner') }}/${{ parameters.repoUrl | parseRepoUrl | pick('repo') }}/tree/${{ parameters.defaultBranch }}
+    - id: annotate
+      name: Add coding agent annotations
+      action: roadiehq:utils:merge
+      input:
+        path: catalog-info.yaml
+        content:
+          metadata:
+            annotations:
+              coding-agent/enabled: "true"
+              coding-agent/jira-default: ${{ "true" if parameters.jiraDefault else "false" }}
+    - id: claude-md
+      name: Add a starter CLAUDE.md
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          buildCommand: ${{ parameters.buildCommand }}
+          testCommand: ${{ parameters.testCommand }}
+    - id: pr
+      name: Open pull request
+      action: publish:github:pull-request
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        branchName: onboard-coding-agent
+        title: Onboard to the coding agent platform
+        description: |
+          Adds the `coding-agent/*` catalog annotations and a starter CLAUDE.md.
+          After merging, add the `agent-implement` label to a Jira ticket, or comment
+          `/agent <instructions>` on a PR the agent opened.
+  output:
+    links:
+      - title: Onboarding pull request
+        url: ${{ steps.pr.output.remoteUrl }}

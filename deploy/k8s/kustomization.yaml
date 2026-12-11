@@ -1,0 +1,8 @@
+# kubectl apply -k deploy/k8s
+# Replace PROJECT_ID (and the example hosts in base/config.yaml) first,
+# or add an overlay per environment that patches them.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - base
+  - sandbox
